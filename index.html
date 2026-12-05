@@ -1,0 +1,75 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AMIIC Image Prompt Improver</title>
+<meta name="description" content="Turn a rough image idea into a structured prompt for Midjourney, DALL-E, Stable Diffusion and other image AI tools. Free, no sign-up.">
+<meta name="robots" content="noindex">
+<style>
+:root{--bg:#060f24;--surface:#0e1c3d;--surface2:#13244b;--ink:#f5f7fc;--muted:#9aa7c6;--rule:#1e2f58;--accent:#ff7260;--btn:#fff;--btn-ink:#0a1938}
+[data-t=light]{--bg:#fbfaf7;--surface:#fff;--surface2:#f6f4ee;--ink:#0a1938;--muted:#566280;--rule:#e5e2da;--btn:#0a1938;--btn-ink:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Plus Jakarta Sans",system-ui,-apple-system,Segoe UI,sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:24px 20px 60px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px}
+header a{color:var(--muted);text-decoration:none;font-weight:700;font-size:14px}
+button{font:inherit;cursor:pointer}.tog{background:var(--surface);color:var(--ink);border:1px solid var(--rule);border-radius:99px;padding:6px 14px}
+h1{font-size:clamp(28px,5vw,42px);line-height:1.1;margin:0 0 10px;letter-spacing:-.02em}h1 em{font-style:normal;color:var(--accent)}
+.lede{color:var(--muted);margin:0 0 24px}
+.card{background:var(--surface);border:1px solid var(--rule);border-radius:18px;padding:20px;margin-bottom:18px;animation:up .5s cubic-bezier(.2,.7,.2,1) both}
+@keyframes up{from{opacity:0;transform:translateY(10px)}}@media(prefers-reduced-motion:reduce){.card{animation:none}}
+label{display:block;font-weight:700;font-size:13px;margin:0 0 6px;color:var(--muted)}
+textarea,select{width:100%;background:var(--surface2);color:var(--ink);border:1px solid var(--rule);border-radius:12px;padding:12px;font:inherit}
+textarea{min-height:110px;resize:vertical}.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:14px 0}
+.go{background:var(--btn);color:var(--btn-ink);border:0;border-radius:99px;padding:12px 24px;font-weight:800}.go:disabled{opacity:.6}
+.ghost{background:transparent;color:var(--ink);border:1px solid var(--rule);border-radius:99px;padding:8px 16px;font-weight:700}
+.ex{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.ex button{font-size:13px}
+pre{white-space:pre-wrap;word-wrap:break-word;background:var(--surface2);border:1px solid var(--rule);border-radius:12px;padding:14px;margin:8px 0 12px;font:14px/1.55 ui-monospace,Menlo,monospace}
+.pill{display:inline-block;font-size:12px;font-weight:800;color:var(--accent);margin-bottom:6px}
+.note{color:var(--muted);font-size:13px}.hid{display:none}
+footer{color:var(--muted);font-size:13px;text-align:center;margin-top:30px}
+</style></head><body data-t="dark"><div class="wrap">
+<header><a href="https://amiic-ai-preview.pages.dev/">AMIIC AI</a><button class="tog" id="tog" aria-label="Switch light or dark">Light / Dark</button></header>
+<h1>Turn a rough idea into a <em>clear image prompt</em></h1>
+<p class="lede">Type a simple idea. Get a structured prompt with subject, style, lighting, composition and aspect ratio, ready for Midjourney, DALL-E, Stable Diffusion and similar tools.</p>
+<div class="card">
+<label for="idea">Your rough image idea</label>
+<textarea id="idea" maxlength="600" placeholder="e.g. a cat reading a book in a cozy cafe"></textarea>
+<div class="ex" id="ex"></div>
+<div class="row">
+<div><label for="tool">Image tool</label><select id="tool"><option>Midjourney</option><option>DALL-E / ChatGPT</option><option>Stable Diffusion</option><option>Any image tool</option></select></div>
+<div><label for="style">Style</label><select id="style"><option>Photorealistic</option><option>Digital illustration</option><option>3D render</option><option>Watercolor</option><option>Anime</option><option>Minimal flat design</option><option>Cinematic film still</option></select></div>
+<div><label for="ratio">Aspect ratio</label><select id="ratio"><option>1:1</option><option>16:9</option><option>9:16</option><option>4:3</option><option>3:2</option></select></div>
+</div>
+<button class="go" id="go">Improve my prompt</button> <span class="note" id="st"></span>
+</div>
+<div class="card hid" id="out"><span class="pill" id="src"></span>
+<label>Improved prompt</label><pre id="res"></pre>
+<button class="ghost" id="copy">Copy prompt</button> <button class="ghost" id="again">Refine again</button>
+<p class="note" id="why"></p></div>
+<p class="note">Free, no sign-up. Please don't type passwords or private data. The AI mode sends your text to a free third-party service (Pollinations). If it is busy, a built-in template mode still builds a structured prompt on your device.</p>
+<footer>by AMIIC AI</footer></div>
+<script>
+const $=id=>document.getElementById(id);
+$('tog').onclick=()=>{const b=document.body;b.dataset.t=b.dataset.t==='dark'?'light':'dark'};
+['a red fox in snowy woods at dawn','logo for a coffee shop, simple','futuristic Jakarta street at night','product photo of a perfume bottle'].forEach(t=>{const b=document.createElement('button');b.className='ghost';b.textContent=t;b.onclick=()=>{$('idea').value=t};$('ex').appendChild(b)});
+function tpl(i,s,r,t){const ar=t==='Midjourney'?` --ar ${r}`:'';
+return `${i}, ${s.toLowerCase()} style, [main subject details: age, clothing, expression], [setting and background], [lighting: e.g. soft golden hour light], [camera or perspective: e.g. close-up, eye level], [color palette], [mood], high detail, sharp focus${ar}${t==='Stable Diffusion'?'\nNegative prompt: blurry, low quality, extra fingers, watermark, text':''}${t==='Midjourney'?'':`\nAspect ratio: ${r}`}`}
+let last='';
+async function run(refine){
+ const i=$('idea').value.trim();if(!i){$('st').textContent='Type an idea first.';return}
+ const s=$('style').value,r=$('ratio').value,t=$('tool').value;
+ $('go').disabled=true;$('st').textContent='Working...';
+ let text='',src='';
+ try{
+  const sys='You turn rough image ideas into one structured image-generation prompt. Cover subject, setting, style, lighting, camera/composition, color palette and mood. Use [square bracket placeholders] for details the user did not give. Respect the target tool: for Midjourney end with --ar RATIO; for Stable Diffusion add a "Negative prompt:" line; for DALL-E write natural sentences. Output the prompt first, then a line "WHY:" with one or two short sentences explaining what you added. No other text. Do not invent brand names.';
+  const msg=`Idea: ${i}\nTool: ${t}\nStyle: ${s}\nAspect ratio: ${r}`+(refine&&last?`\nPrevious prompt to refine and make more specific:\n${last}`:'');
+  const c=new AbortController();setTimeout(()=>c.abort(),30000);
+  const rs=await fetch('https://text.pollinations.ai/openai',{method:'POST',headers:{'Content-Type':'application/json'},signal:c.signal,body:JSON.stringify({model:'openai',messages:[{role:'system',content:sys},{role:'user',content:msg}]})});
+  if(!rs.ok)throw 0;const j=await rs.json();text=(j.choices[0].message.content||'').trim();if(text.length<20)throw 0;src='AI mode'
+ }catch(e){text=tpl(i,s,r,t)+'\nWHY: Template mode added the parts image tools respond to most: subject details, setting, lighting, camera, palette, mood and aspect ratio. Fill in the [brackets].';src='Template mode (AI busy)'}
+ const k=text.split(/\n\s*WHY:/i);last=k[0].trim();
+ if(t==='Midjourney'){last=last.replace(/\s*--ar\s+\S+/gi,'').trim()+' --ar '+r}
+ else if(!last.includes(r)){last+='\nAspect ratio: '+r}
+ if(t==='Stable Diffusion'&&!/negative prompt:/i.test(last)){last+='\nNegative prompt: blurry, low quality, extra fingers, watermark, text'}
+ $('res').textContent=last;$('why').textContent=k[1]?'Why: '+k[1].trim():'';if(refine&&src.indexOf('Template')===0)$('why').textContent+=' Note: the AI was busy, so Refine again could not add more detail. Wait a minute and try again.';$('src').textContent=src;$('out').classList.remove('hid');
+ $('go').disabled=false;$('st').textContent='';$('out').scrollIntoView({behavior:'smooth'})}
+$('go').onclick=()=>run(false);$('again').onclick=()=>run(true);
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('res').textContent);$('copy').textContent='Copied'}catch(e){$('copy').textContent='Select and copy'}setTimeout(()=>$('copy').textContent='Copy prompt',1500)};
+</script></body></html>
